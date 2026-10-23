@@ -1,0 +1,10 @@
+{
+  // Audio-thread code runs in AudioWorkletGlobalScope, which has no DOM.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["audioworklet"]
+  },
+  "include": ["src/worklets.ts"],
+  "exclude": []
+}

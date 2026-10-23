@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Riffbox</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">⚡</span> Riffbox <small>guitar studio</small></div>
+    <div class="top-actions">
+      <span id="status" class="status">Not plugged in</span>
+      <button id="muteBtn" class="ghost" aria-pressed="false" disabled>Mute</button>
+      <button id="powerBtn" class="power">Plug in</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card setup">
+      <div>
+        <h2><span class="step">1</span> Connect your guitar</h2>
+        <ol class="checklist">
+          <li>Plug your guitar into the Scarlett's instrument input and press <b>INST</b>. That's <b>Input 2</b> on a Solo, or <b>Input 1</b> on a 2i2.</li>
+          <li>Plug headphones or speakers into the Scarlett.</li>
+          <li>Turn <b>Direct Monitor off</b>, or you'll hear a dry copy of your guitar on top of the effects.</li>
+          <li>Click <b>Plug in</b> and allow microphone access when the browser asks.</li>
+        </ol>
+      </div>
+      <div class="io">
+        <label class="field">Guitar comes in from
+          <select id="inputSelect" disabled><option>Click “Plug in” first</option></select>
+        </label>
+        <label class="field" id="channelField" hidden>Scarlett input
+          <select id="channelSelect">
+            <option value="1">Input 1</option>
+            <option value="2">Input 2</option>
+            <option value="both">Both</option>
+          </select>
+        </label>
+        <label class="field">Listen through
+          <select id="outputSelect" disabled><option>Click “Plug in” first</option></select>
+          <small id="outputNote" class="muted" hidden>This browser always uses your Mac's sound output. Choose the Scarlett in System Settings → Sound, or use Chrome.</small>
+        </label>
+        <div class="level">
+          <div class="level-row">
+            <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+            <span class="clip" id="clipLamp">CLIP</span>
+          </div>
+          <p class="meter-hint" id="meterHint" data-level="off">Plug in to see your input level.</p>
+          <button id="switchChannelBtn" class="small" hidden></button>
+        </div>
+        <div id="trimSlot" class="trim"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2><span class="step">2</span> Pick a sound</h2>
+        <p class="muted">Start with one of these, then tweak the knobs below.</p>
+      </div>
+      <div class="presets" id="presets"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2><span class="step">3</span> Shape it</h2>
+        <p class="muted">Your signal flows left to right. Drag a knob up or down, or hover it for a tip. Double-click resets.</p>
+      </div>
+      <div class="rig" id="rig"></div>
+    </section>
+
+    <section class="tools">
+      <article class="card tool" id="tuner">
+        <header class="tool-head">
+          <h2>Tuner</h2>
+          <label class="check"><input type="checkbox" data-role="mute" checked> Mute while tuning</label>
+        </header>
+        <div class="tuner-note" data-role="note">–</div>
+        <div class="tuner-scale">
+          <span>♭</span>
+          <div class="tuner-track"><div class="tuner-center"></div><div class="tuner-needle" data-role="needle"></div></div>
+          <span>♯</span>
+        </div>
+        <p class="tuner-msg" data-role="message">Plug in, start the tuner, then play one open string at a time.</p>
+        <div class="strings" data-role="strings"></div>
+        <button class="primary" data-role="toggle" disabled>Start tuner</button>
+      </article>
+
+      <article class="card tool" id="metronome">
+        <header class="tool-head">
+          <h2>Metronome</h2>
+          <span class="tempo-word" data-role="word"></span>
+        </header>
+        <div class="bpm-row">
+          <button class="round" data-role="minus" aria-label="Slower">−</button>
+          <div class="bpm"><span data-role="bpm">90</span><small>BPM</small></div>
+          <button class="round" data-role="plus" aria-label="Faster">+</button>
+        </div>
+        <input type="range" min="40" max="220" value="90" data-role="slider" aria-label="Tempo">
+        <div class="dots" data-role="dots"></div>
+        <div class="tool-row">
+          <label class="field inline">Beats
+            <select data-role="beats"><option>2</option><option>3</option><option selected>4</option><option>6</option></select>
+          </label>
+          <label class="field inline grow">Click volume
+            <input type="range" min="0" max="1" step="0.05" value="0.7" data-role="volume">
+          </label>
+        </div>
+        <div class="tool-row">
+          <button class="primary grow" data-role="toggle">Start</button>
+          <button data-role="tap">Tap tempo</button>
+        </div>
+      </article>
+
+      <article class="card tool" id="recorder">
+        <header class="tool-head">
+          <h2>Recorder</h2>
+          <label class="check"><input type="checkbox" data-role="count-in" checked> Count me in</label>
+        </header>
+        <div class="rec-row">
+          <button class="rec-btn" data-role="record" aria-label="Record" disabled><span></span></button>
+          <div>
+            <div class="rec-clock" data-role="clock">0:00</div>
+            <p class="muted small">Records your guitar with all its effects. The metronome click isn't recorded.</p>
+          </div>
+        </div>
+        <p class="muted small" data-role="empty">No takes yet. Takes are saved as .wav files you can drop into GarageBand later.</p>
+        <ol class="takes" data-role="takes"></ol>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
