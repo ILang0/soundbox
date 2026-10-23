@@ -8,6 +8,7 @@ import { TunerPanel } from './tuner';
 import { Metronome, MetronomePanel } from './metronome';
 import { RecorderPanel } from './recorder';
 
+// Named for the app's original name, Riffbox; renaming it would lose saved settings.
 const STORAGE_KEY = 'riffbox:v2';
 
 interface State {
@@ -356,7 +357,7 @@ async function chooseOutput(deviceId: string) {
 
 async function plugIn() {
   if (!navigator.mediaDevices?.getUserMedia) {
-    setStatus('Audio input needs a secure page. Open Riffbox at http://localhost (run start.command).', 'error');
+    setStatus('Audio input needs a secure page. Open Soundbox at http://localhost (run start.command).', 'error');
     return;
   }
   powerBtn.disabled = true;
@@ -556,7 +557,7 @@ switchChannelBtn.addEventListener('click', () => {
 navigator.mediaDevices?.addEventListener('devicechange', () => live && refreshDevices());
 
 // Lets you poke at the live audio graph from the browser console while developing.
-if (import.meta.env.DEV) Object.assign(window, { riffbox: { engine, state } });
+if (import.meta.env.DEV) Object.assign(window, { soundbox: { engine, state } });
 
 buildPresets();
 buildRig();

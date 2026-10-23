@@ -1,4 +1,4 @@
-# Riffbox
+# Soundbox
 
 A simple guitar studio for your Focusrite Scarlett, in the browser. It has amp and pedal presets, a pedalboard you can tweak, a tuner, a metronome and a recorder.
 
@@ -6,7 +6,7 @@ Built with TypeScript and Vite. There are no runtime dependencies: all sound com
 
 ## Run it
 
-Double-click `start.command`. If macOS blocks it, right-click it and choose Open. The first run installs the build tools; after that it opens Riffbox in Chrome. Close the Terminal window to stop it.
+Double-click `start.command`. If macOS blocks it, right-click it and choose Open. The first run installs the build tools; after that it opens Soundbox in Chrome. Close the Terminal window to stop it.
 
 Or from a terminal in this folder:
 

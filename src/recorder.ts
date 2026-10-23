@@ -155,7 +155,7 @@ export class RecorderPanel {
       <div class="take-head"><strong>Take ${n}</strong><span class="muted small">${formatTime(frames / sampleRate)}</span></div>
       <audio controls preload="metadata" src="${url}"></audio>
       <div class="take-actions">
-        <a href="${url}" download="riffbox-take-${n}.wav">Download .wav</a>
+        <a href="${url}" download="soundbox-take-${n}.wav">Download .wav</a>
         <button class="small">Delete</button>
       </div>`;
     item.querySelector('button')!.addEventListener('click', () => {
