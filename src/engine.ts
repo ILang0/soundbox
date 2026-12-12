@@ -1,6 +1,6 @@
 // Audio engine: the guitar signal path and everything that taps into it.
 //
-//   Scarlett → pick input 1/2 → trim → gate → drive → amp → chorus → delay → reverb → limiter → speakers
+//   Scarlett → pick input 1/2 → trim → gate → drive → amp → chorus → delay → reverb → limiter → ceiling → speakers
 //                                 └→ meters + tuner                                      └→ recorder
 
 import { UNIT_IDS, type ParamOf, type UnitId } from './rig';
@@ -51,6 +51,22 @@ function clipCurve(k: number, bias = 0): Float32Array<ArrayBuffer> {
   for (let i = 0; i < n; i++) {
     const x = (i / (n - 1)) * 2 - 1;
     curve[i] = (Math.tanh(k * x + bias) - offset) / norm;
+  }
+  return curve;
+}
+
+// Last line of defence after the limiter, which is too slow for the sharpest picks: passes
+// everything below about −3 dBFS untouched and rounds off anything louder so the output
+// never goes above −1 dBFS. It's fed at half level, so the curve spans ±2 (+6 dBFS).
+function ceilingCurve(): Float32Array<ArrayBuffer> {
+  const n = 4096;
+  const knee = 0.7;
+  const room = 0.19;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = ((i / (n - 1)) * 2 - 1) * 2;
+    const a = Math.abs(x);
+    curve[i] = Math.sign(x) * (a <= knee ? a : knee + room * Math.tanh((a - knee) / room));
   }
   return curve;
 }
@@ -162,7 +178,8 @@ class Drive extends InlineEffect implements Unit<'drive'> {
         this.updateLevel();
         break;
       case 'tone':
-        glide(this.tone.frequency, 800 * Math.pow(2, (v / 10) * 3.3), this.ctx);
+        // 1.5 kHz (dark) to 12 kHz (open); the middle stays clear rather than muffled.
+        glide(this.tone.frequency, 1500 * Math.pow(2, (v / 10) * 3), this.ctx);
         break;
       case 'level':
         this.levelKnob = v;
@@ -333,6 +350,7 @@ interface Graph {
   inputMeter: AnalyserNode;
   units: UnitMap;
   limiter: DynamicsCompressorNode;
+  ceiling: WaveShaperNode;
   monitor: GainNode;
   recorderNode: AudioWorkletNode;
 }
@@ -371,19 +389,23 @@ async function buildGraph(): Promise<Graph> {
   // Safety net so a feedback squeal or a huge preset can't blast your ears.
   const limiter = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.1 });
   const monitor = gainNode(ctx, 1);
+  // Every stage keeps headroom so nothing clips along the way; this brings the finished
+  // sound up to the loudness of other audio on the computer. The limiter catches peaks.
+  const outputBoost = gainNode(ctx, dbToGain(6));
 
   let node: AudioNode = trim;
   for (const id of UNIT_IDS) {
     node.connect(units[id].input);
     node = units[id].output;
   }
-  chain(node, limiter, monitor, ctx.destination);
+  const ceiling = new WaveShaperNode(ctx, { curve: ceilingCurve(), oversample: '4x' });
+  chain(node, outputBoost, limiter, gainNode(ctx, 0.5), ceiling, monitor, ctx.destination);
 
   const recorderNode = new AudioWorkletNode(ctx, 'tap-recorder', { channelCount: 2, channelCountMode: 'explicit' });
-  limiter.connect(recorderNode);
+  ceiling.connect(recorderNode);
   recorderNode.connect(ctx.destination); // silent; keeps the node running
 
-  return { ctx, splitter, channelGains, channelMeters, trim, inputMeter, units, limiter, monitor, recorderNode };
+  return { ctx, splitter, channelGains, channelMeters, trim, inputMeter, units, limiter, ceiling, monitor, recorderNode };
 }
 
 export class Engine {

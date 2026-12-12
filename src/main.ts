@@ -71,6 +71,12 @@ function loadState(): State {
   if (isChannel(saved.channel)) fresh.channel = saved.channel;
   if (typeof saved.inputId === 'string') fresh.inputId = saved.inputId;
   if (typeof saved.outputId === 'string') fresh.outputId = saved.outputId;
+  // An untouched preset follows its current definition, so preset improvements reach you.
+  const preset = PRESETS.find((p) => p.id === fresh.preset);
+  if (preset && !fresh.edited) {
+    fresh.units = unitsForPreset(preset.units);
+    return fresh;
+  }
   const units = (saved.units ?? {}) as Record<string, { on?: unknown; knobs?: Record<string, unknown> } | undefined>;
   for (const id of UNIT_IDS) {
     const target: { on: boolean; knobs: Record<string, number> } = fresh.units[id];

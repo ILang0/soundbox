@@ -18,7 +18,7 @@ export const PRESETS: readonly Preset[] = [
     emoji: '✨',
     description: 'Sparkly and clear. Great for chords.',
     units: {
-      amp: { knobs: { gain: 2, bass: 5, mid: 4.5, treble: 6.5, volume: 6 } },
+      amp: { knobs: { gain: 2, bass: 5, mid: 4.5, treble: 6.5, volume: 6.7 } },
       reverb: { on: true, knobs: { size: 3.5, mix: 2.5 } },
     },
   },
@@ -29,8 +29,7 @@ export const PRESETS: readonly Preset[] = [
     description: 'Smooth and a little hairy. Reacts to how hard you pick.',
     units: {
       gate: { on: true, knobs: { threshold: -50 } },
-      drive: { on: true, knobs: { drive: 2, tone: 4.5, level: 4.5 } },
-      amp: { knobs: { gain: 3, bass: 5, mid: 6, treble: 4.5, volume: 5 } },
+      amp: { knobs: { gain: 4, bass: 6, mid: 5.5, treble: 7, volume: 4.8 } },
       reverb: { on: true, knobs: { size: 4, mix: 2 } },
     },
   },
@@ -41,7 +40,7 @@ export const PRESETS: readonly Preset[] = [
     description: 'Crunchy power chords and riffs.',
     units: {
       gate: { on: true, knobs: { threshold: -48 } },
-      amp: { knobs: { gain: 6.5, bass: 5, mid: 7, treble: 6, volume: 5.5 } },
+      amp: { knobs: { gain: 6.5, bass: 5, mid: 7, treble: 6, volume: 4.1 } },
       reverb: { on: true, knobs: { size: 3, mix: 1.5 } },
     },
   },
@@ -52,8 +51,8 @@ export const PRESETS: readonly Preset[] = [
     description: 'Tight, high-gain distortion for big riffs.',
     units: {
       gate: { on: true, knobs: { threshold: -45 } },
-      drive: { on: true, knobs: { drive: 1, tone: 7, level: 8 } },
-      amp: { knobs: { gain: 8.5, bass: 5.5, mid: 4.5, treble: 6.5, volume: 5.5 } },
+      drive: { on: true, knobs: { drive: 1, tone: 4.7, level: 8 } },
+      amp: { knobs: { gain: 8.5, bass: 5.5, mid: 4.5, treble: 6.5, volume: 3.8 } },
       reverb: { on: true, knobs: { size: 2.5, mix: 1 } },
     },
   },
@@ -64,8 +63,8 @@ export const PRESETS: readonly Preset[] = [
     description: 'Singing sustain with echoes for solos.',
     units: {
       gate: { on: true, knobs: { threshold: -48 } },
-      drive: { on: true, knobs: { drive: 1, tone: 5.5, level: 6 } },
-      amp: { knobs: { gain: 7.5, bass: 5, mid: 7.5, treble: 5.5, volume: 6.5 } },
+      drive: { on: true, knobs: { drive: 1, tone: 3, level: 6 } },
+      amp: { knobs: { gain: 7.5, bass: 5, mid: 7.5, treble: 5.5, volume: 3.2 } },
       delay: { on: true, knobs: { time: 380, feedback: 3, mix: 2.5 } },
       reverb: { on: true, knobs: { size: 5, mix: 2.5 } },
     },
@@ -76,7 +75,7 @@ export const PRESETS: readonly Preset[] = [
     emoji: '🌌',
     description: 'Washy chorus, long echoes and a huge hall.',
     units: {
-      amp: { knobs: { gain: 2.5, bass: 5, mid: 4, treble: 6, volume: 5.5 } },
+      amp: { knobs: { gain: 2.5, bass: 5, mid: 4, treble: 6, volume: 6.3 } },
       chorus: { on: true, knobs: { rate: 0.6, depth: 5, mix: 5 } },
       delay: { on: true, knobs: { time: 480, feedback: 5.5, mix: 3.5 } },
       reverb: { on: true, knobs: { size: 8, mix: 4.5 } },
