@@ -105,6 +105,7 @@
               <textarea data-role="edit-text" rows="14" spellcheck="false" required
                 placeholder="Paste a chord sheet here, with the chords above the words:&#10;&#10;[Verse 1]&#10;G            C        G&#10;First line of the song&#10;&#10;ChordPro works too:  First [G]line of the [C]song"></textarea>
             </label>
+            <p class="small import-note" data-role="import-note" hidden></p>
             <div class="tool-row">
               <button class="primary" type="submit">Save song</button>
               <button type="button" data-role="cancel">Cancel</button>
@@ -142,6 +143,8 @@
             </div>
 
             <div class="chord-strip" data-role="diagrams"></div>
+            <div class="strum-strip" data-role="strums" hidden></div>
+            <p class="muted small" data-role="strum-hint" hidden>The strumming arrows didn't come through with this song. Copy it from Ultimate Guitar again and paste it in with Edit to bring them over, or click the counts yourself: once for a strum, twice for a muted hit.</p>
             <div class="sheet" data-role="sheet" tabindex="0"></div>
 
             <div class="backing">

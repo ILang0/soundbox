@@ -139,7 +139,7 @@ export class MetronomePanel {
     this.setBpm(metronome.bpm);
   }
 
-  private setBpm(value: number) {
+  setBpm(value: number) {
     const bpm = Math.min(220, Math.max(40, Math.round(value)));
     this.metronome.bpm = bpm;
     this.bpmEl.textContent = String(bpm);

@@ -262,6 +262,25 @@ button[aria-pressed="true"]:not(.preset):not(.footswitch):not(.ghost):not(.song-
 .cd-mark { fill: var(--muted); font-size: 9px; text-anchor: middle; }
 .cd-fret { fill: var(--muted); font-size: 8px; }
 
+.strum-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; align-items: stretch; }
+.strum-card { flex: none; display: grid; gap: 8px; align-content: space-between; background: var(--panel-2); border-radius: 10px; padding: 8px 10px 10px; }
+.strum-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; font-size: .85rem; font-weight: 700; }
+.strum-head button { flex: none; background: var(--panel); }
+.strum-grid { display: grid; grid-template-columns: repeat(var(--cells, 8), 22px); row-gap: 6px; }
+.strum-slot {
+  display: grid; grid-template-rows: 10px 20px 14px; justify-items: center; align-items: center; width: 22px; padding: 2px 0;
+  background: none; border: 0; border-radius: 6px;
+}
+.strum-slot.on-beat { border-left: 1px solid var(--line); border-radius: 0 6px 6px 0; }
+.strum-mark { font-size: .7rem; line-height: 1; font-weight: 800; color: var(--text); }
+.import-note { color: var(--good); font-weight: 600; }
+.strum-slot:hover:not(:disabled) { background: var(--panel); }
+.strum-arrow { font-size: 1.15rem; line-height: 1; font-weight: 800; color: #4b4955; }
+.strum-slot[data-state="d"] .strum-arrow, .strum-slot[data-state="u"] .strum-arrow { color: var(--accent); }
+.strum-slot[data-state="x"] .strum-arrow, .strum-slot[data-state="p"] .strum-arrow { color: var(--text); }
+.strum-count { font-size: .72rem; color: var(--muted); }
+.strum-slot.on-beat .strum-count { color: var(--text); font-weight: 700; }
+
 .sheet {
   --sheet-size: 16px;
   max-height: 58vh; min-height: 200px; overflow: auto;

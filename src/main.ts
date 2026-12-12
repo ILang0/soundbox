@@ -549,9 +549,9 @@ const tuner = new TunerPanel(engine, byId('tuner'), (muted) => {
   tunerMuted = muted;
   applyMute();
 });
-new MetronomePanel(metronome, byId('metronome'));
+const metronomePanel = new MetronomePanel(metronome, byId('metronome'));
 const recorder = new RecorderPanel(engine, metronome, byId('recorder'));
-const songs = new SongsPanel(byId('songs'));
+const songs = new SongsPanel(byId('songs'), (bpm) => metronomePanel.setBpm(bpm));
 
 engine.onInputLost = () => void reconnect();
 powerBtn.addEventListener('click', () => (live ? unplug() : plugIn()));

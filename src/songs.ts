@@ -2,8 +2,9 @@
 // chord diagrams and auto-scroll, plus an optional recording to play along with.
 
 import { deleteAudio, loadAudio, saveAudio } from './audio-store';
-import { chordName, diagramSvg, fingering, parseSheet, sheetMeta, uniqueChords, type Chord, type Line } from './chords';
+import { chordName, diagramSvg, fingering, parseSheet, sheetMeta, uniqueChords, type Chord, type Line, type StrumPattern } from './chords';
 import { role } from './dom';
+import { strumGridsFromHtml, type ImportedGrid, type Stroke, type StrokeMark } from './strum-import';
 
 const STORAGE_KEY = 'soundbox:songs:v1';
 
@@ -46,6 +47,42 @@ interface Song {
   transpose: number; // semitones from the original key
   audioName: string | null;
   loop: [number, number] | null; // seconds
+  // One grid per strumming pattern in the sheet, in order.
+  strumGrids: StrumGrid[];
+  // Marks from before grids existed ("d" strum, "x" muted, "-" none per count); read once.
+  legacyStrums?: string[];
+}
+
+// A strumming pattern as shown: its cells, and what the strumming hand does on each.
+interface StrumGrid extends ImportedGrid {
+  label: string;
+  bpm: number | null;
+}
+
+const STROKE_GLYPHS: Record<Stroke, string> = { '-': '', d: '↓', u: '↑', x: '✕', p: '‖' };
+const STROKE_NAMES: Record<Stroke, string> = { '-': 'not played', d: 'down-stroke', u: 'up-stroke', x: 'muted hit', p: 'pause' };
+const MARK_GLYPHS: Record<StrokeMark, string> = { '.': '', '>': '>', m: '×' };
+const MARK_NAMES: Record<StrokeMark, string> = { '.': '', '>': ', accented', m: ', palm-muted' };
+
+// The strumming hand keeps moving: down on even cells, up on the ones between.
+const naturalStroke = (cell: number): Stroke => (cell % 2 === 0 ? 'd' : 'u');
+const labelledCounts = (counts: string[]) => counts.filter(Boolean).join(' ');
+
+function isStrumGrid(g: unknown): g is StrumGrid {
+  if (!g || typeof g !== 'object') return false;
+  const { label, bpm, counts, strokes, marks } = g as Record<string, unknown>;
+  return (
+    typeof label === 'string' &&
+    (bpm === null || typeof bpm === 'number') &&
+    Array.isArray(counts) &&
+    counts.every((c) => typeof c === 'string') &&
+    typeof strokes === 'string' &&
+    typeof marks === 'string' &&
+    strokes.length === counts.length &&
+    marks.length === counts.length &&
+    /^[-duxp]*$/.test(strokes) &&
+    /^[.>m]*$/.test(marks)
+  );
 }
 
 interface Library {
@@ -85,6 +122,8 @@ function loadLibrary(): Library {
         transpose: typeof item.transpose === 'number' ? clamp(Math.round(item.transpose), -11, 11) : 0,
         audioName: typeof item.audioName === 'string' ? item.audioName : null,
         loop,
+        strumGrids: Array.isArray(item.strumGrids) ? item.strumGrids.filter(isStrumGrid) : [],
+        legacyStrums: Array.isArray(item.strums) ? item.strums.filter((m): m is string => typeof m === 'string' && /^[-dx]*$/.test(m)) : undefined,
       });
     }
   }
@@ -97,6 +136,8 @@ export class SongsPanel {
   private readonly audio = new Audio();
   private lines: Line[] = [];
   private editing: Song | null = null;
+  // Strumming grids found in the HTML of the last paste into the editor.
+  private pastedStrums: ImportedGrid[] | null = null;
   private audioUrl: string | null = null;
   private outputId = '';
   private scrolling = false;
@@ -114,7 +155,10 @@ export class SongsPanel {
   private readonly diagrams: HTMLElement;
   private readonly el: <T extends HTMLElement = HTMLElement>(name: string) => T;
 
-  constructor(root: HTMLElement) {
+  constructor(
+    root: HTMLElement,
+    private readonly onTempo: (bpm: number) => void,
+  ) {
     this.el = (name) => role(root, name);
     this.list = this.el('list');
     this.empty = this.el('empty');
@@ -177,6 +221,16 @@ export class SongsPanel {
     const title = this.el<HTMLInputElement>('edit-title');
     const artist = this.el<HTMLInputElement>('edit-artist');
     const text = this.el<HTMLTextAreaElement>('edit-text');
+    // Copying from a chord site also puts the page's HTML on the clipboard, and
+    // that is where the strumming arrows are. The text itself pastes as usual.
+    text.addEventListener('paste', (e) => {
+      const grids = strumGridsFromHtml(e.clipboardData?.getData('text/html') ?? '');
+      if (!grids.length) return;
+      this.pastedStrums = grids;
+      const note = this.el('import-note');
+      note.textContent = `Found the strumming arrows for ${grids.length} pattern${grids.length === 1 ? '' : 's'} ✓`;
+      note.hidden = false;
+    });
     text.addEventListener('input', () => {
       const meta = sheetMeta(text.value);
       if (!title.value && meta.title) title.value = meta.title;
@@ -187,6 +241,7 @@ export class SongsPanel {
       if (!title.value.trim() || !text.value.trim()) return;
       if (this.editing) {
         Object.assign(this.editing, { title: title.value.trim(), artist: artist.value.trim(), text: text.value });
+        this.syncStrums(this.editing, parseSheet(text.value).strums, this.pastedStrums);
         this.save();
         this.renderList();
         this.show();
@@ -197,7 +252,8 @@ export class SongsPanel {
   }
 
   private addSong(title: string, artist: string, text: string) {
-    const song: Song = { id: crypto.randomUUID(), title, artist, text, transpose: 0, audioName: null, loop: null };
+    const song: Song = { id: crypto.randomUUID(), title, artist, text, transpose: 0, audioName: null, loop: null, strumGrids: [] };
+    this.syncStrums(song, parseSheet(text).strums, this.pastedStrums);
     this.library.songs.push(song);
     this.select(song.id);
   }
@@ -233,6 +289,8 @@ export class SongsPanel {
   private openEditor(song: Song | null, title = '') {
     this.stopPlayback();
     this.editing = song;
+    this.pastedStrums = null;
+    this.el('import-note').hidden = true;
     this.el<HTMLInputElement>('edit-title').value = song?.title ?? title;
     this.el<HTMLInputElement>('edit-artist').value = song?.artist ?? '';
     this.el<HTMLTextAreaElement>('edit-text').value = song?.text ?? '';
@@ -246,6 +304,7 @@ export class SongsPanel {
   private show() {
     this.stopPlayback();
     this.editing = null;
+    this.pastedStrums = null;
     this.editor.hidden = true;
     const song = this.current;
     this.viewer.hidden = !song;
@@ -254,7 +313,10 @@ export class SongsPanel {
 
     this.el('title').textContent = song.title;
     this.el('artist').textContent = song.artist;
-    this.lines = parseSheet(song.text);
+    const sheet = parseSheet(song.text);
+    this.lines = sheet.lines;
+    this.syncStrums(song, sheet.strums, null);
+    this.renderStrums(song);
     this.renderSheet();
     this.sheet.scrollTop = 0;
     void this.attachAudio(song);
@@ -376,6 +438,102 @@ export class SongsPanel {
       card.append(note);
     }
     return card;
+  }
+
+  // Brings a song's strumming grids in line with the patterns in its sheet.
+  // Arrows read from a paste win; otherwise a grid the player already has is
+  // kept as long as its counts still match; otherwise it starts unmarked.
+  private syncStrums(song: Song, patterns: StrumPattern[], pasted: ImportedGrid[] | null) {
+    const legacy = song.legacyStrums;
+    song.strumGrids = patterns.map((pattern, i) => {
+      const wanted = pattern.slots.join(' ');
+      const head = { label: pattern.label, bpm: pattern.bpm };
+      const fromPaste = pasted?.[i];
+      if (fromPaste && labelledCounts(fromPaste.counts) === wanted) return { ...head, ...fromPaste };
+      const kept = song.strumGrids[i];
+      if (kept && labelledCounts(kept.counts) === wanted) return { ...kept, ...head };
+      const old = legacy?.[i]?.length === pattern.slots.length ? legacy[i] : null;
+      const strokes = old ? [...old].map((m, cell) => (m === 'd' ? naturalStroke(cell) : m)).join('') : '-'.repeat(pattern.slots.length);
+      return { ...head, counts: pattern.slots, strokes, marks: '.'.repeat(pattern.slots.length) };
+    });
+    delete song.legacyStrums;
+  }
+
+  // One card per strumming pattern. Every cell is a button, so a pattern that
+  // came through without its arrows (or with a wrong one) can be marked by hand.
+  private renderStrums(song: Song) {
+    const grids = song.strumGrids;
+    const hint = this.el('strum-hint');
+    const showHint = () => (hint.hidden = !grids.length || grids.some((g) => /[^-]/.test(g.strokes)));
+
+    const strip = this.el('strums');
+    strip.hidden = !grids.length;
+    strip.replaceChildren(
+      ...grids.map((grid) => {
+        const card = document.createElement('div');
+        card.className = 'strum-card';
+        const head = document.createElement('div');
+        head.className = 'strum-head';
+        const label = document.createElement('span');
+        label.textContent = grid.label || 'Strumming';
+        head.append(label);
+        if (grid.bpm) {
+          const bpm = grid.bpm;
+          const tempo = document.createElement('button');
+          tempo.className = 'small';
+          tempo.textContent = `♩ ${bpm} BPM`;
+          tempo.title = `Set the metronome to ${bpm} BPM`;
+          tempo.addEventListener('click', () => {
+            this.onTempo(bpm);
+            tempo.textContent = 'Metronome set ✓';
+            setTimeout(() => (tempo.textContent = `♩ ${bpm} BPM`), 1500);
+          });
+          head.append(tempo);
+        }
+
+        const cells = document.createElement('div');
+        cells.className = 'strum-grid';
+        // Long patterns wrap after two bars' worth of cells.
+        cells.style.setProperty('--cells', String(Math.min(grid.counts.length, 16)));
+        grid.counts.forEach((count, i) => {
+          const cell = document.createElement('button');
+          cell.className = `strum-slot${/\d/.test(count) ? ' on-beat' : ''}`;
+          const mark = document.createElement('span');
+          mark.className = 'strum-mark';
+          const arrow = document.createElement('span');
+          arrow.className = 'strum-arrow';
+          const name = document.createElement('span');
+          name.className = 'strum-count';
+          name.textContent = count;
+          cell.append(mark, arrow, name);
+          const paint = () => {
+            const stroke = grid.strokes[i] as Stroke;
+            const strokeMark = grid.marks[i] as StrokeMark;
+            cell.dataset.state = stroke;
+            // An unplayed cell shows a faint arrow for where the hand is heading anyway.
+            arrow.textContent = STROKE_GLYPHS[stroke] || STROKE_GLYPHS[naturalStroke(i)];
+            mark.textContent = MARK_GLYPHS[strokeMark];
+            cell.setAttribute('aria-label', `${count || 'in between'}: ${STROKE_NAMES[stroke]}${MARK_NAMES[strokeMark]}`);
+          };
+          // Click to cycle: not played → strum → muted hit → not played.
+          cell.addEventListener('click', () => {
+            const stroke = grid.strokes[i] as Stroke;
+            const next: Stroke = stroke === '-' ? naturalStroke(i) : stroke === 'x' ? '-' : 'x';
+            grid.strokes = grid.strokes.slice(0, i) + next + grid.strokes.slice(i + 1);
+            if (next === '-') grid.marks = grid.marks.slice(0, i) + '.' + grid.marks.slice(i + 1);
+            this.save();
+            paint();
+            showHint();
+          });
+          paint();
+          cells.append(cell);
+        });
+
+        card.append(head, cells);
+        return card;
+      }),
+    );
+    showHint();
   }
 
   private setScrolling(on: boolean) {

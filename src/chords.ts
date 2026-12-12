@@ -108,21 +108,91 @@ function splitInline(line: string): Line[] | null {
 
 const DIRECTIVE_SECTIONS: Record<string, string> = { soc: 'Chorus', start_of_chorus: 'Chorus', sov: 'Verse', start_of_verse: 'Verse', sob: 'Bridge', start_of_bridge: 'Bridge' };
 
+// A strumming pattern as copied from a chord site: which song parts it covers,
+// its tempo, and the counts ("1", "&", "2", …). The site's up and down arrows are
+// pictures, so they never arrive with the text.
+export interface StrumPattern {
+  label: string;
+  bpm: number | null;
+  slots: string[];
+}
+
+export interface Sheet {
+  lines: Line[];
+  strums: StrumPattern[];
+}
+
+const CHORD_LIST_NOISE_RE = /^(guitar|ukulele|piano|collapse|expand)$/i;
+const STRUM_HEADING_RE = /^strumming(\s+patterns?)?:?$/i;
+const STRUM_LABEL_RE = /^(.*?)[\s,]*\b(\d{2,3})\s*bpm$/i;
+const COUNT_RE = /^(1[0-6]|[1-9]|&|\+|e|a)$/i;
+
+const countTokens = (line: string): string[] | null => {
+  const tokens = line.split(/\s+/);
+  return tokens.every((t) => COUNT_RE.test(t)) ? tokens : null;
+};
+
+// Reads the block under a "Strumming pattern" heading. Returns the patterns and
+// the index of the first line after the block.
+function readStrums(rows: string[], from: number): { strums: StrumPattern[]; next: number } {
+  const strums: StrumPattern[] = [];
+  let current: StrumPattern | null = null;
+  let i = from;
+  for (; i < rows.length; i++) {
+    const row = rows[i].trim();
+    // Buttons on the page ("Edit") come along as stray lines.
+    if (!row || /no strumming pattern/i.test(row) || /^(edit|play|pause)$/i.test(row)) continue;
+    const counts = countTokens(row);
+    if (counts) {
+      if (!current) strums.push((current = { label: '', bpm: null, slots: [] }));
+      current.slots.push(...counts);
+      continue;
+    }
+    const labelled = STRUM_LABEL_RE.exec(row);
+    // A label without a tempo still counts if beat counts follow it.
+    const nextRow = rows.slice(i + 1).find((r) => r.trim())?.trim() ?? '';
+    if (!labelled && !countTokens(nextRow)) break;
+    strums.push((current = { label: labelled ? labelled[1].trim() : row, bpm: labelled ? Number(labelled[2]) : null, slots: [] }));
+  }
+  return { strums: strums.filter((p) => p.slots.length > 0), next: i };
+}
+
 // Understands chords written above the lyrics (as on most chord sites) and
 // ChordPro. Anything it doesn't recognise is kept as a plain line.
-export function parseSheet(text: string): Line[] {
+export function parseSheet(text: string): Sheet {
   const lines: Line[] = [];
+  const strums: StrumPattern[] = [];
   const push = (line: Line) => {
     const prev = lines[lines.length - 1];
     if (line.kind === 'blank' && (!prev || prev.kind === 'blank')) return;
     lines.push(line);
   };
 
-  for (const raw of text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/ /g, ' ').split('\n')) {
-    const line = raw.trimEnd();
+  const rows = text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/ /g, ' ').split('\n');
+  for (let i = 0; i < rows.length; i++) {
+    const line = rows[i].trimEnd();
     const trimmed = line.trim();
     if (!trimmed) {
       push({ kind: 'blank' });
+      continue;
+    }
+
+    // Chord sites list every chord under a "Chords" heading, sometimes with instrument
+    // tabs in between; the diagrams already cover that.
+    if (/^chords:?$/i.test(trimmed)) {
+      const listed = (row: string) => !row || CHORD_LIST_NOISE_RE.test(row) || parseChord(row) !== null;
+      let end = i;
+      let chords = 0;
+      while (end + 1 < rows.length && listed(rows[end + 1].trim())) if (parseChord(rows[++end].trim())) chords++;
+      if (chords > 0) {
+        i = end;
+        continue;
+      }
+    }
+    if (STRUM_HEADING_RE.test(trimmed)) {
+      const block = readStrums(rows, i + 1);
+      strums.push(...block.strums);
+      i = block.next - 1;
       continue;
     }
 
@@ -154,8 +224,9 @@ export function parseSheet(text: string): Line[] {
     push(tokens ? { kind: 'chords', tokens } : { kind: 'lyrics', text: line });
   }
 
+  while (lines[0]?.kind === 'blank') lines.shift();
   while (lines[lines.length - 1]?.kind === 'blank') lines.pop();
-  return lines;
+  return { lines, strums };
 }
 
 // Title and artist from ChordPro directives, when the sheet has them.

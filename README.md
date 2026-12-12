@@ -32,7 +32,7 @@ Under **Play a song**, type a song name and click **Find chords**. That opens th
 
 Soundbox can't fetch chord sheets itself: they're copyrighted, and the chord sites don't offer a way for other apps to read them.
 
-Each song shows its chords above the lyrics, a fingering diagram for every chord, and controls to change key, auto-scroll and resize the text. You can also attach an audio file you have of the song, then slow it down or loop a section. Songs are saved in your browser, on this computer only.
+Each song shows its chords above the lyrics, a fingering diagram for every chord, and controls to change key, auto-scroll and resize the text. If the pasted sheet includes strumming patterns, each one becomes a beat grid with its arrows and accents, and a tempo button sets the metronome. The arrows are read from the page markup that a copy from Ultimate Guitar carries along; if they don't come through, click the counts to mark them yourself. You can also attach an audio file you have of the song, then slow it down or loop a section. Songs are saved in your browser, on this computer only.
 
 ## Scripts
 
@@ -52,6 +52,7 @@ Each song shows its chords above the lyrics, a fingering diagram for every chord
 - `src/main.ts`: page wiring, device picking and input-level coaching
 - `src/chords.ts`: reads pasted chord sheets, transposes chords and works out fingering diagrams
 - `src/songs.ts`: the song book, sheet view, auto-scroll and play-along player
+- `src/strum-import.ts`: reads strumming arrows from the HTML of a paste from Ultimate Guitar. It depends on their current class names, with a fallback for when those change
 - `src/audio-store.ts`: keeps each song's audio file in the browser's IndexedDB
 - `src/tuner.ts`, `src/metronome.ts`, `src/recorder.ts`: the tools
 - `src/knob.ts`, `src/dom.ts`: the knob control and element-lookup helpers
