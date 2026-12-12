@@ -38,7 +38,7 @@ export class Metronome {
     if (this.running) return;
     const ctx = (this.ctx = getContext());
     void ctx.resume();
-    if (!this.out) {
+    if (this.out?.context !== ctx) {
       this.out = ctx.createGain();
       this.out.connect(ctx.destination);
     }

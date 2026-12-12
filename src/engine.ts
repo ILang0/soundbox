@@ -15,6 +15,17 @@ export function getContext(): AudioContext {
   return sharedCtx;
 }
 
+// Switches to a context running at the given sample rate, closing the old one.
+// Returns true when an existing context was replaced, so anything built on it
+// (the engine's graph, the metronome) has to be rebuilt.
+async function useSampleRate(sampleRate: number | undefined): Promise<boolean> {
+  if (!sampleRate || sharedCtx?.sampleRate === sampleRate) return false;
+  const old = sharedCtx;
+  sharedCtx = new AudioContext({ latencyHint: 'interactive', sampleRate });
+  await old?.close();
+  return old !== null;
+}
+
 const dbToGain = (db: number) => Math.pow(10, db / 20);
 const eqDb = (v: number) => (v - 5) * 2.4; // knob 0–10 → −12…+12 dB, 5 is flat
 
@@ -359,6 +370,9 @@ export interface InputInfo {
   label: string;
   deviceId: string;
   channels: number;
+  // The audio context was rebuilt at a new sample rate; output device, mute and
+  // metronome need setting up again.
+  contextChanged: boolean;
 }
 
 async function buildGraph(): Promise<Graph> {
@@ -441,8 +455,6 @@ export class Engine {
   }
 
   async open(deviceId: string): Promise<InputInfo> {
-    const { ctx, splitter } = await this.init();
-    await ctx.resume();
     this.close();
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: {
@@ -454,15 +466,24 @@ export class Engine {
         channelCount: { ideal: 2 },
       },
     });
+    const track = stream.getAudioTracks()[0];
+    const settings = track.getSettings();
+    // Run at the interface's own sample rate: converting between rates adds
+    // buffering, and so delay, on the way in.
+    const contextChanged = await useSampleRate(settings.sampleRate);
+    if (contextChanged) {
+      this.graph = null;
+      this.building = null;
+    }
+    const { ctx, splitter } = await this.init();
+    await ctx.resume();
     this.stream = stream;
     this.source = ctx.createMediaStreamSource(stream);
     this.source.connect(splitter);
-    const track = stream.getAudioTracks()[0];
     track.addEventListener('ended', () => {
       if (this.stream === stream) this.onInputLost?.();
     });
-    const settings = track.getSettings();
-    return { label: track.label, deviceId: settings.deviceId ?? '', channels: settings.channelCount ?? 1 };
+    return { label: track.label, deviceId: settings.deviceId ?? '', channels: settings.channelCount ?? 1, contextChanged };
   }
 
   close() {

@@ -101,6 +101,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 24px 60px; display: grid
 .field { display: grid; gap: 6px; font-size: .85rem; color: var(--muted); }
 .field.inline { display: flex; align-items: center; gap: 8px; }
 .field.inline select { width: auto; }
+.tip { color: var(--warn); }
 .level { grid-column: 1 / -1; display: grid; gap: 6px; }
 .level-row { display: flex; align-items: center; gap: 10px; }
 .meter { flex: 1; height: 14px; border-radius: 7px; background: #0a0a0d; border: 1px solid var(--line); overflow: hidden; }

@@ -300,6 +300,15 @@ async function openInput(deviceId: string) {
     save();
   }
   pushToEngine();
+  if (info.contextChanged) {
+    // The rebuilt engine starts unmuted on the default output, without the metronome.
+    applyMute();
+    if (state.outputId) await chooseOutput(state.outputId);
+    if (metronome.running) {
+      metronome.stop();
+      metronome.start();
+    }
+  }
   byId('channelField').hidden = info.channels < 2;
   // A laptop mic into laptop speakers squeals, so mute until a real input is picked.
   const laptop = isLaptopMic(info.label);
@@ -330,6 +339,14 @@ function syncSelects() {
   inputSelect.value = state.inputId || inputInfo?.deviceId || 'default';
   outputSelect.value = state.outputId || 'default';
   channelSelect.value = state.channel;
+  renderSpeakerTip();
+}
+
+const isLaptopSpeakers = (label: string) => /macbook|built-in|internal/i.test(label);
+
+function renderSpeakerTip() {
+  const output = devices.outputs.find((d) => d.deviceId === (state.outputId || 'default'));
+  byId('speakerTip').hidden = !live || !isLaptopSpeakers(output?.label ?? '');
 }
 
 async function pickFocusrite() {
@@ -424,6 +441,7 @@ function setLive(on: boolean) {
   outputSelect.disabled = !on || !engine.canChooseOutput;
   byId('outputNote').hidden = !on || engine.canChooseOutput;
   muteBtn.disabled = !on;
+  renderSpeakerTip();
   tuner.setLive(on);
   recorder.setLive(on);
   if (!on) {
