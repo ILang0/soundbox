@@ -1,6 +1,6 @@
 # Soundbox
 
-A simple guitar studio for your Focusrite Scarlett, in the browser. It has amp and pedal presets, a pedalboard you can tweak, a tuner, a metronome and a recorder.
+A simple guitar studio for your Focusrite Scarlett, in the browser. It has amp and pedal presets, a pedalboard you can tweak, a song book for playing along, a tuner, a metronome and a recorder.
 
 Built with TypeScript and Vite. There are no runtime dependencies: all sound comes from the browser's Web Audio API.
 
@@ -26,6 +26,14 @@ Then open http://localhost:5178 in **Chrome**. Safari works too, but it can't ch
 
 Quit GarageBand first. Two apps fighting over the Scarlett can make it unavailable.
 
+## Playing along with songs
+
+Under **Play a song**, type a song name and click **Find chords**. That opens the search results on a chord site in a new tab. Copy the chords and lyrics, come back, paste them in and save. The song stays in your list.
+
+Soundbox can't fetch chord sheets itself: they're copyrighted, and the chord sites don't offer a way for other apps to read them.
+
+Each song shows its chords above the lyrics, a fingering diagram for every chord, and controls to change key, auto-scroll and resize the text. You can also attach an audio file you have of the song, then slow it down or loop a section. Songs are saved in your browser, on this computer only.
+
 ## Scripts
 
 | Command | What it does |
@@ -42,5 +50,8 @@ Quit GarageBand first. Two apps fighting over the Scarlett can make it unavailab
 - `src/rig.ts`: pedal and knob definitions. Unit and knob ids are turned into types, so a misspelled knob in code or a preset fails to compile.
 - `src/presets.ts`: the six starting sounds
 - `src/main.ts`: page wiring, device picking and input-level coaching
+- `src/chords.ts`: reads pasted chord sheets, transposes chords and works out fingering diagrams
+- `src/songs.ts`: the song book, sheet view, auto-scroll and play-along player
+- `src/audio-store.ts`: keeps each song's audio file in the browser's IndexedDB
 - `src/tuner.ts`, `src/metronome.ts`, `src/recorder.ts`: the tools
 - `src/knob.ts`, `src/dom.ts`: the knob control and element-lookup helpers

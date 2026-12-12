@@ -7,6 +7,7 @@ import { createKnob, type Knob } from './knob';
 import { TunerPanel } from './tuner';
 import { Metronome, MetronomePanel } from './metronome';
 import { RecorderPanel } from './recorder';
+import { SongsPanel } from './songs';
 
 // Named for the app's original name, Riffbox; renaming it would lose saved settings.
 const STORAGE_KEY = 'riffbox:v2';
@@ -372,6 +373,7 @@ async function chooseOutput(deviceId: string) {
     console.warn('Could not switch output', err);
     state.outputId = '';
   }
+  songs.setOutput(state.outputId);
   syncSelects();
   save();
 }
@@ -549,6 +551,7 @@ const tuner = new TunerPanel(engine, byId('tuner'), (muted) => {
 });
 new MetronomePanel(metronome, byId('metronome'));
 const recorder = new RecorderPanel(engine, metronome, byId('recorder'));
+const songs = new SongsPanel(byId('songs'));
 
 engine.onInputLost = () => void reconnect();
 powerBtn.addEventListener('click', () => (live ? unplug() : plugIn()));
@@ -581,7 +584,7 @@ switchChannelBtn.addEventListener('click', () => {
 navigator.mediaDevices?.addEventListener('devicechange', () => live && refreshDevices());
 
 // Lets you poke at the live audio graph from the browser console while developing.
-if (import.meta.env.DEV) Object.assign(window, { soundbox: { engine, state } });
+if (import.meta.env.DEV) Object.assign(window, { soundbox: { engine, state, songs } });
 
 buildPresets();
 buildRig();

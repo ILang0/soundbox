@@ -70,6 +70,114 @@
       <div class="rig" id="rig"></div>
     </section>
 
+    <section class="card" id="songs">
+      <div class="section-head">
+        <h2><span class="step">4</span> Play a song</h2>
+        <p class="muted">Find a chord sheet, paste it in once, and it stays in your song list.</p>
+      </div>
+      <div class="songs-layout">
+        <aside class="song-side">
+          <form class="song-search" data-role="search">
+            <input type="search" data-role="query" placeholder="Song or artist" aria-label="Search for a song's chords">
+            <select data-role="site" aria-label="Where to search">
+              <option value="ug">Ultimate Guitar</option>
+              <option value="web">Web search</option>
+            </select>
+            <button class="primary">Find chords ↗</button>
+          </form>
+          <p class="muted small">Opens in a new tab. Copy the chords and lyrics there, then paste them in here.</p>
+          <button data-role="new">+ Add a song</button>
+          <ul class="song-list" data-role="list"></ul>
+        </aside>
+
+        <div class="song-main">
+          <div class="song-empty" data-role="empty">
+            <p>No songs yet. Search for a song, copy its chords and lyrics, then click <b>+ Add a song</b> and paste them in.</p>
+            <button class="small" data-role="example">Add an example song</button>
+          </div>
+
+          <form class="song-editor" data-role="editor" hidden>
+            <div class="editor-row">
+              <label class="field">Song title <input type="text" data-role="edit-title" required></label>
+              <label class="field">Artist <input type="text" data-role="edit-artist"></label>
+            </div>
+            <label class="field">Chords and lyrics
+              <textarea data-role="edit-text" rows="14" spellcheck="false" required
+                placeholder="Paste a chord sheet here, with the chords above the words:&#10;&#10;[Verse 1]&#10;G            C        G&#10;First line of the song&#10;&#10;ChordPro works too:  First [G]line of the [C]song"></textarea>
+            </label>
+            <div class="tool-row">
+              <button class="primary" type="submit">Save song</button>
+              <button type="button" data-role="cancel">Cancel</button>
+            </div>
+          </form>
+
+          <div class="song-viewer" data-role="viewer" hidden>
+            <header class="song-head">
+              <div>
+                <h3 data-role="title"></h3>
+                <p class="muted small" data-role="artist"></p>
+              </div>
+              <div class="control-group">
+                <button class="small" data-role="edit">Edit</button>
+                <button class="small" data-role="delete">Delete</button>
+              </div>
+            </header>
+
+            <div class="song-controls">
+              <div class="control-group">
+                <span class="muted small">Key</span>
+                <button class="small" data-role="down" aria-label="Transpose down a semitone">−</button>
+                <button class="small" data-role="shift" title="Back to the original key">Original</button>
+                <button class="small" data-role="up" aria-label="Transpose up a semitone">+</button>
+              </div>
+              <div class="control-group">
+                <button data-role="scroll" aria-pressed="false">▶ Auto-scroll</button>
+                <input type="range" min="4" max="60" value="16" data-role="scroll-speed" aria-label="Scroll speed">
+              </div>
+              <div class="control-group">
+                <span class="muted small">Text</span>
+                <button class="small" data-role="smaller" aria-label="Smaller text">A−</button>
+                <button class="small" data-role="bigger" aria-label="Bigger text">A+</button>
+              </div>
+            </div>
+
+            <div class="chord-strip" data-role="diagrams"></div>
+            <div class="sheet" data-role="sheet" tabindex="0"></div>
+
+            <div class="backing">
+              <div class="backing-empty" data-role="no-audio">
+                <label class="file-btn"><input type="file" accept="audio/*" data-role="file" hidden>♪ Add the recording</label>
+                <span class="muted small">Pick an audio file you have of this song to play along with. It's saved with the song, and isn't recorded in your takes.</span>
+              </div>
+              <div class="backing-player" data-role="player" hidden>
+                <button class="round" data-role="play" aria-label="Play the recording">▶</button>
+                <div class="backing-track">
+                  <input type="range" min="0" max="1" step="0.1" value="0" data-role="seek" aria-label="Position in the recording">
+                  <div class="backing-meta"><span data-role="time">0:00 / 0:00</span><span class="muted small" data-role="audio-name"></span></div>
+                </div>
+                <label class="field inline">Speed
+                  <select data-role="rate">
+                    <option value="0.5">50%</option>
+                    <option value="0.75">75%</option>
+                    <option value="0.9">90%</option>
+                    <option value="1" selected>100%</option>
+                  </select>
+                </label>
+                <label class="field inline">Volume <input type="range" min="0" max="1" step="0.05" value="0.7" data-role="song-volume"></label>
+                <div class="control-group">
+                  <button class="small" data-role="loop-a">Loop from here</button>
+                  <button class="small" data-role="loop-b" disabled>to here</button>
+                  <button class="small" data-role="loop-clear" hidden>Clear loop</button>
+                  <span class="muted small" data-role="loop-label"></span>
+                </div>
+                <button class="small" data-role="remove-audio">Remove audio</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="tools">
       <article class="card tool" id="tuner">
         <header class="tool-head">
